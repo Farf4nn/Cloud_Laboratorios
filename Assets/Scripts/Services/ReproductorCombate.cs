@@ -44,6 +44,10 @@ namespace Cloud2026.Services
     [Serializable]
     public class ProgresoJugadorCliente
     {
+        [JsonProperty("ganados")] public int Ganados;
+        [JsonProperty("perdidos")] public int Perdidos;
+        [JsonProperty("trofeos")] public int Trofeos;
+        [JsonProperty("experienciaTotal")] public int ExperienciaTotal;
         [JsonProperty("nivelCuenta")] public int NivelCuenta;
         [JsonProperty("experienciaSiguienteNivel")] public int ExperienciaSiguienteNivel;
         [JsonProperty("heroes")] public List<ProgresoHeroeCliente> Heroes = new List<ProgresoHeroeCliente>();
@@ -123,7 +127,7 @@ namespace Cloud2026.Services
             try
             {
                 var result = await CloudCodeService.Instance.CallModuleEndpointAsync<ResultadoCombateCliente>(
-                    "Tienda", "RepetirCombate", null);
+                    "Tienda", "RepetirCombate", new Dictionary<string, object>());
                 if (_ultimoResultado != null && !MismoBattleLog(_ultimoResultado.BattleLog, result.BattleLog))
                     Debug.LogError("[Combate] La repetición no coincide con el battle log recibido anteriormente.");
                 else if (_ultimoResultado != null)
@@ -271,3 +275,4 @@ namespace Cloud2026.Services
         }
     }
 }
+

@@ -53,17 +53,37 @@ namespace Cloud2026.Services
 
         public async Task<ResultadoBusquedaRivalesCliente> BuscarRivalesAsync()
         {
-            var resultado = await CloudCodeService.Instance.CallModuleEndpointAsync<ResultadoBusquedaRivalesCliente>(
-                "Tienda",
-                "BuscarRival",
-                null
-            );
+            Debug.Log("[Lab09] Llamando Tienda.BuscarRival con parámetros vacíos; el endpoint no requiere argumentos.");
+            try
+            {
+                var resultado = await CloudCodeService.Instance.CallModuleEndpointAsync<ResultadoBusquedaRivalesCliente>(
+                    "Tienda",
+                    "BuscarRival",
+                    new Dictionary<string, object>()
+                );
+                resultado ??= ResultadoBusquedaRivalesCliente.Vacio("respuesta_vacia", "Cloud Code devolvió una respuesta vacía.");
+                resultado.Rivales ??= new List<RivalPublicoCliente>();
+                Debug.Log($"[Lab09] BuscarRival devolvió estado={resultado.Estado}, rivales={resultado.Rivales.Count}, queries={resultado.Queries}, lecturas={resultado.LecturasConsumidas}. Mensaje: {resultado.Mensaje}");
+                return resultado;
+            }
+            catch (CloudCodeException ex) when (IsEmptyOrBadRequest422(ex))
+            {
+                Debug.LogWarning($"[Lab09] Cloud Code rechazó BuscarRival con 422. Se muestra una lista vacía; verifica versión desplegada y contrato del endpoint. {ex.Message}");
+                return ResultadoBusquedaRivalesCliente.Vacio("endpoint_422",
+                    "BuscarRival respondió 422. Vuelve a desplegar Tienda y confirma que el endpoint acepta parámetros vacíos.");
+            }
+        }
 
-            return resultado ?? new ResultadoBusquedaRivalesCliente();
+        private static bool IsEmptyOrBadRequest422(CloudCodeException exception)
+        {
+            var details = exception.Reason + " " + exception.Message;
+            return details.Contains("422", StringComparison.OrdinalIgnoreCase) ||
+                   details.Contains("Unprocessable Entity", StringComparison.OrdinalIgnoreCase) ||
+                   details.Contains("Bad Request", StringComparison.OrdinalIgnoreCase);
         }
 
         public Task SincronizarTrofeosAsync() =>
-            CloudCodeService.Instance.CallModuleEndpointAsync<object>("Tienda", "SincronizarTrofeos", null);
+            CloudCodeService.Instance.CallModuleEndpointAsync<object>("Tienda", "SincronizarTrofeos", new Dictionary<string, object>());
 
         public async Task<string> LeerLiveOpsAsync()
         {
@@ -122,13 +142,20 @@ namespace Cloud2026.Services
         [JsonProperty("rivales")] public List<RivalPublicoCliente> Rivales = new();
         [JsonProperty("queries")] public int Queries;
         [JsonProperty("lecturasConsumidas")] public int LecturasConsumidas;
+        [JsonProperty("estado")] public string Estado = "ok";
+        [JsonProperty("mensaje")] public string Mensaje = "";
+
+        public static ResultadoBusquedaRivalesCliente Vacio(string estado, string mensaje) =>
+            new() { Estado = estado, Mensaje = mensaje, Rivales = new List<RivalPublicoCliente>() };
     }
 
     [Serializable]
     public sealed class RivalPublicoCliente
     {
-        [JsonProperty("playerId")] public string PlayerId;
+        [JsonProperty("playerId")] public string PlayerId = "";
         [JsonProperty("nivel")] public int Nivel;
-        [JsonProperty("defensa")] public DefensaPublicaCliente Defensa;
+        [JsonProperty("tipo")] public string Tipo = "jugador";
+        [JsonProperty("defensa")] public DefensaPublicaCliente Defensa = new();
     }
 }
+

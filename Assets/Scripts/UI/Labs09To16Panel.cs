@@ -20,8 +20,12 @@ namespace Cloud2026.UI
         [SerializeField] private TextMeshProUGUI output;
 
         private readonly List<string> team = new() { "HEROE_GUERRERO" };
+        private readonly List<RivalPublicoCliente> rivalesDisponibles = new();
         private string rivalPlayerId;
         private bool busy;
+
+        public IReadOnlyList<RivalPublicoCliente> RivalesDisponibles => rivalesDisponibles;
+        public string RivalSeleccionado => rivalPlayerId;
 
         private void Awake()
         {
@@ -49,8 +53,12 @@ namespace Cloud2026.UI
         {
             RequireSession();
             var rivals = await labs.BuscarRivalesAsync();
-            rivalPlayerId = rivals.Rivales.Count > 0 ? rivals.Rivales[0].PlayerId : null;
-            Show("Rivales públicos: " + JsonUtility.ToJson(rivals, true) + "\nSeleccionado: " + (rivalPlayerId ?? "sin rival"));
+            rivals.Rivales ??= new List<RivalPublicoCliente>();
+            rivalesDisponibles.Clear();
+            rivalesDisponibles.AddRange(rivals.Rivales);
+            rivalPlayerId = rivalesDisponibles.Count > 0 ? rivalesDisponibles[0].PlayerId : null;
+            var selected = rivalesDisponibles.Count == 0 ? null : rivalesDisponibles[0];
+            Show($"BuscarRival: {rivals.Mensaje}\nEstado={rivals.Estado} · queries={rivals.Queries} · lecturas={rivals.LecturasConsumidas}\nSeleccionado: {rivalPlayerId ?? "sin rival"} ({selected?.Tipo ?? "ninguno"})\n" + JsonUtility.ToJson(rivals, true));
         });
 
         public void FightPvp() => Run("Combatir rival PvP", async () =>
@@ -58,7 +66,9 @@ namespace Cloud2026.UI
             RequireSession();
             Require(!string.IsNullOrWhiteSpace(rivalPlayerId), "Busca rivales antes de iniciar el combate PvP.");
             var result = await combat.PelearAsync(team, rivalPlayerId);
-            Show("PvP autoritativo contra " + rivalPlayerId + ", victoria=" + result.Victoria + "\n" + JsonUtility.ToJson(result, true));
+            var selected = rivalesDisponibles.Find(rival => rival.PlayerId == rivalPlayerId);
+            var battleKind = selected?.Tipo == "npc_demo" ? "NPC demo autoritativo" : "jugador PvP autoritativo";
+            Show("Combate contra " + battleKind + " " + rivalPlayerId + ", victoria=" + result.Victoria + "\n" + JsonUtility.ToJson(result, true));
         });
 
         public void Fight() => Run("Pelear contra Bandidos", async () =>

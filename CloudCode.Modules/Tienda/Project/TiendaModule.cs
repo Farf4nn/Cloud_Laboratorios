@@ -22,6 +22,7 @@ public sealed partial class TiendaModule
     private const string OperationsKey = "operaciones";
     private const string ProgressKey = "progreso";
     private const string LastFightKey = "ultimo_combate";
+    private const string DemoRivalId = "demo_publico";
     private const int MaxOperations = 20;
     private readonly IGameApiClient _api;
     private readonly ILogger<TiendaModule> _logger;
@@ -134,7 +135,9 @@ public sealed partial class TiendaModule
         var npcTable = FromRemoteConfig<TablaRivales>(config["rivales_npc"], "rivales_npc");
         var liveOps = await LoadRemoteConfig<LiveOpsOverrides>(context, "liveops_overrides");
         ApplyLootOverrides(npcTable, liveOps);
-        var npc = npcTable?.Rivales?.FirstOrDefault(n => n.Id == idRival);
+        var npc = idRival == DemoRivalId
+            ? CreateDemoRival()
+            : npcTable?.Rivales?.FirstOrDefault(n => n.Id == idRival);
         var ownTeam = equipo.Select(id => CreateHero(id, heroTable)).ToList();
         List<BattleHero> enemyTeam;
         var pvpReward = npcTable?.Rivales?.FirstOrDefault(n => n.Id == "pvp");
@@ -682,6 +685,18 @@ public sealed partial class TiendaModule
             Ataque = stats.Ataque, Defensa = stats.Defensa, Velocidad = stats.Velocidad };
     }
 
+    private static RivalNpc CreateDemoRival() => new()
+    {
+        Id = DemoRivalId,
+        Nombre = "Rival de demostración",
+        Equipo = new List<HeroeEstadisticas>
+        {
+            new() { Id = "NPC_GUARDIA_DEMO", Vida = 85, Ataque = 12, Defensa = 4, Velocidad = 7 }
+        },
+        RecompensaOro = 50,
+        RecompensaTrofeos = 3
+    };
+
     private static void AddCurrency(SaldosJugador balances, string id, int amount)
     {
         var currency = balances.Monedas.FirstOrDefault(m => m.Id == id);
@@ -764,8 +779,22 @@ public sealed class RivalNpc
     public string Id { get; set; } = ""; public string Nombre { get; set; } = "";
     public List<HeroeEstadisticas>? Equipo { get; set; } public int RecompensaOro { get; set; } public int RecompensaTrofeos { get; set; }
 }
-public sealed class ProgresoJugador { public int Ganados { get; set; } public int Perdidos { get; set; } public int Trofeos { get; set; } public int ExperienciaTotal { get; set; } public int NivelCuenta { get; set; } = 1; public int ExperienciaSiguienteNivel { get; set; } public List<ProgresoHeroe> Heroes { get; set; } = new(); }
-public sealed class ProgresoHeroe { public string Id { get; set; } = ""; public int Nivel { get; set; } = 1; public int Experiencia { get; set; } }
+public sealed class ProgresoJugador
+{
+    [JsonProperty("ganados")] public int Ganados { get; set; }
+    [JsonProperty("perdidos")] public int Perdidos { get; set; }
+    [JsonProperty("trofeos")] public int Trofeos { get; set; }
+    [JsonProperty("experienciaTotal")] public int ExperienciaTotal { get; set; }
+    [JsonProperty("nivelCuenta")] public int NivelCuenta { get; set; } = 1;
+    [JsonProperty("experienciaSiguienteNivel")] public int ExperienciaSiguienteNivel { get; set; }
+    [JsonProperty("heroes")] public List<ProgresoHeroe> Heroes { get; set; } = new();
+}
+public sealed class ProgresoHeroe
+{
+    [JsonProperty("id")] public string Id { get; set; } = "";
+    [JsonProperty("nivel")] public int Nivel { get; set; } = 1;
+    [JsonProperty("experiencia")] public int Experiencia { get; set; }
+}
 public sealed class LiveOpsOverrides
 {
     public bool Activo { get; set; }
