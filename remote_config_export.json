@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/remote-config.schema.json",
+  "entries": {
+    "vida_base": 100,
+    "ataque_base": 10,
+    "defensa_base": 5,
+    "multiplicador_dificultad": 1.0,
+    "tabla_heroes": {
+      "heroes": [
+        { "id": "guerrero", "vida": 140, "ataque": 12, "defensa": 9, "velocidad": 8 },
+        { "id": "arquera", "vida": 90, "ataque": 17, "defensa": 4, "velocidad": 9 },
+        { "id": "mago", "vida": 80, "ataque": 21, "defensa": 3, "velocidad": 7 }
+      ]
+    },
+    "catalogo_economia": {
+      "version": 1,
+      "monedas": [
+        { "id": "ORO", "nombre": "Oro", "tipo": "blanda", "inicial": 500, "tope": 999999 },
+        { "id": "GEMAS", "nombre": "Gemas", "tipo": "dura", "inicial": 10, "tope": 999999 }
+      ],
+      "items": [
+        { "id": "HEROE_GUERRERO", "nombre": "Guerrero", "rareza": "comun", "apilable": false },
+        { "id": "HEROE_ARQUERA", "nombre": "Arquera", "rareza": "comun", "apilable": false },
+        { "id": "HEROE_MAGO", "nombre": "Mago", "rareza": "raro", "apilable": false },
+        { "id": "HEROE_SANADORA", "nombre": "Sanadora", "rareza": "raro", "apilable": false },
+        { "id": "HEROE_COLOSO", "nombre": "Coloso", "rareza": "epico", "apilable": false },
+        { "id": "CAJA_BASICA", "nombre": "Caja básica", "rareza": "comun", "apilable": true }
+      ],
+      "compras": [
+        { "id": "COMPRA_GUERRERO", "cuestaMoneda": "ORO", "cuestaCantidad": 500, "entregaItem": "HEROE_GUERRERO", "entregaCantidad": 1 },
+        { "id": "COMPRA_MAGO", "cuestaMoneda": "ORO", "cuestaCantidad": 1200, "entregaItem": "HEROE_MAGO", "entregaCantidad": 1 },
+        { "id": "COMPRA_COLOSO", "cuestaMoneda": "GEMAS", "cuestaCantidad": 40, "entregaItem": "HEROE_COLOSO", "entregaCantidad": 1 },
+        { "id": "COMPRA_CAJA_BASICA", "cuestaMoneda": "ORO", "cuestaCantidad": 100, "entregaItem": "CAJA_BASICA", "entregaCantidad": 1 }
+      ]
+    },
+    "rivales_npc": {
+      "rivales": [
+        {
+          "id": "bandidos",
+          "nombre": "Bandidos",
+          "equipo": [ { "id": "BANDIDO", "vida": 90, "ataque": 13, "defensa": 4, "velocidad": 8 } ],
+          "recompensaOro": 150,
+          "recompensaTrofeos": 5
+        },
+        {
+          "id": "cazadores",
+          "nombre": "Cazadores",
+          "equipo": [
+            { "id": "CAZADOR_ARQUERO", "vida": 100, "ataque": 16, "defensa": 6, "velocidad": 11 },
+            { "id": "CAZADOR_GUARDIA", "vida": 125, "ataque": 13, "defensa": 9, "velocidad": 7 }
+          ],
+          "recompensaOro": 250,
+          "recompensaTrofeos": 10
+        },
+        {
+          "id": "guardia_real",
+          "nombre": "Guardia real",
+          "equipo": [ { "id": "GUARDIA_REAL", "vida": 190, "ataque": 22, "defensa": 13, "velocidad": 10 } ],
+          "recompensaOro": 400,
+          "recompensaTrofeos": 20
+        }
+      ]
+    }
+  }
+}
