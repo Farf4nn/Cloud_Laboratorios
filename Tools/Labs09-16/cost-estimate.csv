@@ -1,6 +1,10 @@
-metric,assumption,monthly_units,estimated_cost_usd
-Cloud Code calls,replace with dashboard count,100000,0.00
-Cloud Save reads,replace with dashboard count,100000,0.00
-Cloud Save writes,replace with dashboard count,50000,0.00
-Leaderboard reads,replace with dashboard count,25000,0.00
-Analytics events,replace with dashboard count,50000,0.00
+service,monthly_usage,free_allowance,billable_usage,unit,usd_per_unit,estimated_usd
+Cloud Code invocations,1200000,1000000,=MAX(B2-C2,0),1 million,1.50,=D2/1000000*F2
+Cloud Code compute,21,20,=MAX(B3-C3,0),compute second,0.00002,=D3*3600*F3
+Cloud Code egress GiB,1.2,1,=MAX(B4-C4,0),GiB,0.25,=D4*F4
+Cloud Save reads,1200000,1000000,=MAX(B5-C5,0),10000 reads,0.009,=D5/10000*F5
+Cloud Save writes,1100000,1000000,=MAX(B6-C6,0),10000 writes,0.025,=D6/10000*F6
+Cloud Save storage GiB,6,5,=MAX(B7-C7,0),GiB,0.50,=D7*F7
+Analytics MAU,52000,50000,=MAX(B8-C8,0),MAU,0.00360,=D8*F8
+Leaderboards MAU,52000,0,=0,MAU,0,=D9*F9
+TOTAL,,,,,,=SUM(G2:G9)

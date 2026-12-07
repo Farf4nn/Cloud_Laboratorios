@@ -34,6 +34,22 @@ namespace Cloud2026.Services
     }
 
     [Serializable]
+    public class ProgresoHeroeCliente
+    {
+        [JsonProperty("id")] public string Id;
+        [JsonProperty("nivel")] public int Nivel;
+        [JsonProperty("experiencia")] public int Experiencia;
+    }
+
+    [Serializable]
+    public class ProgresoJugadorCliente
+    {
+        [JsonProperty("nivelCuenta")] public int NivelCuenta;
+        [JsonProperty("experienciaSiguienteNivel")] public int ExperienciaSiguienteNivel;
+        [JsonProperty("heroes")] public List<ProgresoHeroeCliente> Heroes = new List<ProgresoHeroeCliente>();
+    }
+
+    [Serializable]
     public class ResultadoCombateCliente
     {
         [JsonProperty("semilla")] public int Semilla;
@@ -44,6 +60,9 @@ namespace Cloud2026.Services
         [JsonProperty("turnos")] public int Turnos;
         [JsonProperty("battleLog")] public List<AccionCombateCliente> BattleLog = new List<AccionCombateCliente>();
         [JsonProperty("recompensaOro")] public int RecompensaOro;
+        [JsonProperty("recompensaExperiencia")] public int RecompensaExperiencia;
+        [JsonProperty("progreso")] public ProgresoJugadorCliente Progreso;
+        [JsonProperty("progresoAnterior")] public ProgresoJugadorCliente ProgresoAnterior;
         [JsonProperty("saldoResultante")] public int SaldoResultante;
         [JsonProperty("inventarioHeroes")] public List<string> InventarioHeroes = new List<string>();
         [JsonProperty("repeticion")] public bool Repeticion;

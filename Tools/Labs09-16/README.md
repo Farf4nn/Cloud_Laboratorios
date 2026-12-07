@@ -1,39 +1,20 @@
-# Laboratorios 09–16: operaciones y evidencias
+# Laboratorios 09–16: operación y evidencias
 
-Las guías disponibles en `Laboratorios/` solo incluyen S07–S09. Los Labs 10–16 se implementan a partir de los requisitos entregados en el chat.
+`Laboratorios/` contiene únicamente guías S07–S09; Labs 10–16 se prepararon con los requisitos recibidos en el chat.
 
-## 09 PvP asíncrono
-- Publicar `defensa` y `nivel` en Cloud Save > Player Data > Public. `nivel` debe tener un índice público numérico antes de que `BuscarRival` consulte.
-- En el Dashboard crea índice Public Player Data: campo `nivel`, tipo Number. En el cliente ejecuta `Publicar defensa` y después `Buscar rival`. Prueba dos perfiles anónimos; el propio jugador se excluye.
-- Captura Cloud Save > Player Data > Public con `defensa` y `nivel`, y el resultado de búsqueda/combate.
+## Laboratorios 09–13 y 16
+Abre `Assets/Scenes/Lab09.unity` (las escenas Lab10, Lab11, Lab12, Lab13 y Lab16 tienen el mismo panel de evidencias). Inicia con **Iniciar sesión anónima**. Los scripts editor generan las escenas al importar el proyecto; si todavía no aparecen, ejecuta **Cloud2026 > Crear escenas Labs 09-16**.
 
-## 10 Progresión
-- La victoria otorga XP a cada héroe del equipo; el servidor incrementa nivel y guarda `progreso` en Protected junto al saldo y el combate.
-- Abre `CombateLab8.unity`, inicia sesión, prepara al guerrero, gana a `bandidos` y captura el JSON de `progreso` y la batalla repetida.
+- **Lab 09 — PvP asíncrono:** crea el índice Public Player Data llamado `public_level_index` (campo `nivel`, Number, asc/desc, devolver `nivel` y `defensa`). En Cloud Save el cliente publica `defensa` y `nivel` con Public Write. Inicia una segunda sesión/perfil, publica su equipo, y desde la primera sesión pulsa **Buscar rivales**. Usa el `playerId` devuelto como `idRival` en la llamada `ResolverCombate` para combate PvP. Captura Public Player Data de ambos perfiles y Battle JSON.
+- **Lab 10 — Progresión:** pulsa Login, usa `CombateLab8.unity` para preparar `HEROE_GUERRERO`, vencer `bandidos` y repetir. El servidor persiste `progreso` protegido junto a saldo/equipo; `progreso.heroes[].experiencia/nivel` y `recompensaExperiencia` son la evidencia. Captura el JSON antes/después (inspección Cloud Save Protected).
+- **Lab 11 — Leaderboards:** crea un leaderboard con ID exacto `trofeos`, tipo Integer, orden descendente. El endpoint solo toma el valor `progreso.trofeos` de Cloud Save Protected; la UI puede consultar en vivo con `GetScoresAsync`. Pulsa **Sincronizar trofeos y ranking** después de una pelea y captura ranking + player score.
+- **Lab 12 — LiveOps:** en Remote Config crea `liveops_overrides` (JSON) con `{ "activo": true, "eventoId": "verano", "ofertas": [{"id":"COMPRA_GUERRERO","cuestaCantidad":25}], "loot": [{"id":"bandidos","recompensaOro":250,"recompensaTrofeos":12}] }`. Publica una segunda versión con `activo:false` para comprobar retorno a contenido base. El servidor crea una copia de `catalogo_economia`/`rivales_npc` para el merge, sin sobrescribir claves base. Captura tabla del Dashboard en ambos estados y resultados de compra/combate.
+- **Lab 13 — Analytics:** el paquete `com.unity.services.analytics` se agregó al manifest, versión 6.3.0. En Dashboard > Analytics > Event Manager crea los eventos con nombres exactos: `battle_started`, `battle_completed`, `pvp_defense_published`, `rival_search`, `purchase_completed`, `liveops_offer_viewed`, `liveops_event_started`, `leaderboard_viewed`, `protected_write_rejected`; asigna `lab` (String) y `count` (Integer), habilítalos. Pulsa **Aceptar consentimiento**, **Emitir 9 eventos tipados** y **Probar deduplicación recibo** dos veces. Para revocar, usa el botón correspondiente. El SDK de Unity 6.2+ utiliza Developer Data `EndUserConsent` y `AnalyticsIntent`.
+- **Lab 16 — Auditoría:** pulsa **Protected antes de inicializar**; luego Login y pulsa **Protected tras iniciar sesión**. Ambos intentos directos deben fallar, y Console debe indicar rechazo. La autoridad escribe valores protegidos vía Cloud Code. Captura errores controlados, Cloud Save Protected y abre `architecture.mmd` para diagrama.
 
-## 11 Leaderboards
-- Crea Leaderboard ID `trofeos`, tipo Integer, orden descendente. La puntuación debe sincronizarse desde un endpoint Cloud Code que lea el valor Protected; nunca aceptes el score enviado por el cliente como autoridad.
-- El cliente consulta `trofeos` en tiempo real. Captura la tabla y el player score después de una victoria.
+## Laboratorios 14–15 y herramientas
+- **Lab 14:** `pwsh -File Tools/Labs09-16/deploy.ps1 -DryRun -Environment development -ProjectId <GUID>` verifica `ugs --version` y muestra un plan sin despliegue. Para desplegar en dev se requiere quitar `-DryRun`; no ejecutes contra producción para esta evidencia. Tabla mensual hipotética y editable está en `cost-estimate.csv`: tasas vigentes y tier gratuito de Unity Pricing; valores de volumen son de muestra, reemplázalos por Usage real.
+- **Lab 15:** ejecuta EditMode desde Test Runner. El bot no hace llamadas sin `-Execute`: `pwsh -File Tools/Labs09-16/load-test.ps1 -Endpoint <URL-ComprarHeroe> -CombatEndpoint <URL-ResolverCombate> -Token <JWT-temporal> -PurchaseId COMPRA_GUERRERO -Execute -Environment development`. Misma operación para 20 reintentos; `Concurrency` controla simultáneas, mutación añade `dano/victoria/semilla`, salida calcula p95 y resultados JSON. Usa player de laboratorio, token de corta duración y solo environment development.
+- **Costos:** el CSV muestra escenario mensual de ejemplo (1.2M invocaciones, 1.2M lecturas, 1.1M escrituras, 52k Analytics MAU); no representa uso observado de Cloud3J. Optimizaciones: cachear RC y resultados de búsqueda por TTL para reducir lecturas; juntar balance/progreso/operación en una escritura batch y consultar leaderboard solo al abrir la pantalla.
 
-## 12 LiveOps
-- Mantén `catalogo_economia`, `tabla_heroes` y `rivales_npc` como contenido base. En Remote Config crea `liveops_overrides` con `activo`, `eventoId`, `ofertas` y `loot`; activa/desactiva el override para probar el merge/reversión.
-- Captura Remote Config con override activo e inactivo y la oferta/recompensa efectiva en cliente.
-
-## 13 Analytics
-- Instala Analytics SDK compatible con Unity 6.3; no recolectes nada antes del consentimiento afirmativo. Registra eventos tipados para combate, oferta y compra; guarda localmente IDs de recibo ya emitidos.
-- Captura la pantalla de consentimiento, eventos en Analytics Debugger y la segunda entrega del recibo deduplicada.
-
-## 14 CI/CD y costos
-- Ejecuta `Tools/Labs09-16/deploy.ps1 -DryRun` y revisa versión con `ugs --version`; despliega solo al entorno de desarrollo seleccionado explícitamente.
-- El reporte `cost-estimate.csv` es una hoja de cálculo parametrizable: los costos finales dependen del plan, región y volumen real mostrado en Unity Dashboard. Optimizaciones: reducir consultas repetidas con caché/índices; agrupar escrituras protegidas en lotes idempotentes.
-- Captura dry-run, versiones y Usage del Dashboard.
-
-## 15 Pruebas y estrés
-- Ejecuta los EditMode tests en Test Runner > EditMode y `dotnet test CloudCode.Modules/Tienda/Tienda.sln -c Release`.
-- `load-test.ps1` soporta concurrencia, 20 reintentos del mismo recibo, entrada mutada y p95. Ejecuta únicamente en entorno de desarrollo con token temporal; captura el resumen JSON.
-
-## 16 Auditoría
-- En `CombateLab8.unity`, usa el controlador de auditoría para probar escritura Protected sin sesión y después de iniciar sesión. Ambos intentos deben rechazarse; una escritura válida se realiza desde Cloud Code.
-- Captura errores antes/después, Cloud Save Protected y el diagrama `architecture.mmd`.
-
-**Estado de preparación:** módulos locales compilables y scripts de prueba son seguros por defecto/dry-run. Crear índices, leaderboard, overrides y verificar permisos exige seleccionar el proyecto/entorno del Dashboard y no se altera remotamente desde este checkout.
+Diagrama `architecture.mmd`; scripts `deploy.ps1`, `load-test.ps1`; índice de referencia `public-index.json`. Revisa `Tools/Labs09-16/cost-estimate.csv` con las tasas de [Unity Gaming Services Pricing](https://unity.com/products/gaming-services/pricing) antes de presentar importes.

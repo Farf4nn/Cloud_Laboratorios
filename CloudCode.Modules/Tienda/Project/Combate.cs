@@ -38,6 +38,9 @@ public sealed class ResultadoCombate
     [JsonProperty("turnos")] public int Turnos { get; set; }
     [JsonProperty("battleLog")] public List<AccionCombate> BattleLog { get; set; } = new();
     [JsonProperty("recompensaOro")] public int RecompensaOro { get; set; }
+    [JsonProperty("recompensaExperiencia")] public int RecompensaExperiencia { get; set; }
+    [JsonProperty("progreso")] public ProgresoJugador Progreso { get; set; } = new();
+    [JsonProperty("progresoAnterior")] public ProgresoJugador ProgresoAnterior { get; set; } = new();
     [JsonProperty("saldoResultante")] public int SaldoResultante { get; set; }
     [JsonProperty("inventarioHeroes")] public List<string> InventarioHeroes { get; set; } = new();
     [JsonProperty("repeticion")] public bool Repeticion { get; set; }

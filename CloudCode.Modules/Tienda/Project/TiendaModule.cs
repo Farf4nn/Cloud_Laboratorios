@@ -15,7 +15,7 @@ using Unity.Services.CloudSave.Model;
 namespace Tienda;
 
 /// <summary>Endpoints autoritativos de economía y combate para el módulo Tienda.</summary>
-public sealed class TiendaModule
+public sealed partial class TiendaModule
 {
     private const string BalancesKey = "saldos";
     private const string InventoryKey = "inventario";
@@ -60,6 +60,7 @@ public sealed class TiendaModule
         }
 
         var catalog = await LoadRemoteConfig<CatalogoEconomia>(context, "catalogo_economia");
+        catalog = ApplyLiveOps(catalog, await LoadRemoteConfig<LiveOpsOverrides>(context, "liveops_overrides"));
         var offer = catalog?.Compras?.FirstOrDefault(c => c.Id == idCompra);
         if (offer == null)
             return ResultadoCompra.Rechazo(idOperacion, "La compra no existe en el catálogo.");
@@ -131,26 +132,59 @@ public sealed class TiendaModule
         var config = await LoadRemoteConfigs(context, "tabla_heroes", "rivales_npc");
         var heroTable = FromRemoteConfig<TablaHeroes>(config["tabla_heroes"], "tabla_heroes");
         var npcTable = FromRemoteConfig<TablaRivales>(config["rivales_npc"], "rivales_npc");
+        var liveOps = await LoadRemoteConfig<LiveOpsOverrides>(context, "liveops_overrides");
+        ApplyLootOverrides(npcTable, liveOps);
         var npc = npcTable?.Rivales?.FirstOrDefault(n => n.Id == idRival);
-        if (npc == null || npc.Equipo == null || npc.Equipo.Count == 0)
-            throw new Exception("El rival no existe en rivales_npc o no tiene equipo.");
-
         var ownTeam = equipo.Select(id => CreateHero(id, heroTable)).ToList();
-        var enemyTeam = npc.Equipo.Select(CreateNpcHero).ToList();
+        List<BattleHero> enemyTeam;
+        var pvpReward = npcTable?.Rivales?.FirstOrDefault(n => n.Id == "pvp");
+        if (npc != null)
+        {
+            if (npc.Equipo == null || npc.Equipo.Count == 0) throw new Exception("El rival NPC no tiene equipo.");
+            enemyTeam = npc.Equipo.Select(CreateNpcHero).ToList();
+        }
+        else
+        {
+            if (idRival == context.PlayerId) throw new Exception("No puedes combatir contra tu propia defensa.");
+            var publicItems = await _api.CloudSaveData.GetPublicItemsAsync(context, context.ServiceToken,
+                context.ProjectId, idRival, new List<string> { "defensa" });
+            var token = publicItems.Data.Results?.FirstOrDefault(x => x.Key == "defensa")?.Value;
+            var defense = token == null ? null : ParseDefense(token);
+            if (defense?.Equipo == null || defense.Equipo.Count is < 1 or > 3)
+                throw new Exception("El rival no tiene defensa pública válida.");
+            var protectedItems = await _api.CloudSaveData.GetProtectedItemsAsync(context, context.ServiceToken,
+                context.ProjectId, idRival, new List<string> { InventoryKey });
+            var rivalInventory = FromValue<InventarioJugador>(protectedItems.Data.Results?.FirstOrDefault(x => x.Key == InventoryKey)?.Value);
+            if (defense.Equipo.Any(h => rivalInventory?.Heroes.Contains(h, StringComparer.Ordinal) != true))
+                throw new Exception("La defensa contiene héroes no poseídos por el rival.");
+            enemyTeam = defense.Equipo.Select(h => CreateHero(h, heroTable)).ToList();
+        }
         var seed = Random.Shared.Next(1, int.MaxValue);
         var fight = SimuladorCombate.Simular(ownTeam, enemyTeam, seed);
-        var reward = fight.Victoria ? npc.RecompensaOro : 0;
+        var reward = fight.Victoria ? (npc == null ? pvpReward?.RecompensaOro ?? 200 : npc.RecompensaOro) : 0;
+        var trophyReward = npc == null ? pvpReward?.RecompensaTrofeos ?? 10 : npc.RecompensaTrofeos;
         var progress = state.Progress ?? new ProgresoJugador();
+        var priorProgress = JsonConvert.DeserializeObject<ProgresoJugador>(JsonConvert.SerializeObject(progress)) ?? new ProgresoJugador();
         if (fight.Victoria)
         {
             AddCurrency(state.Balances, "ORO", reward);
             progress.Ganados++;
-            progress.Trofeos += npc.RecompensaTrofeos;
+            progress.Trofeos += trophyReward;
+            progress.ExperienciaTotal += Math.Max(1, trophyReward * 5);
+            progress.NivelCuenta = Math.Max(1, 1 + progress.ExperienciaTotal / 100);
+            progress.ExperienciaSiguienteNivel = progress.ExperienciaTotal % 100;
+            foreach (var heroId in equipo)
+            {
+                var hero = progress.Heroes.FirstOrDefault(h => h.Id == heroId);
+                if (hero == null) { hero = new ProgresoHeroe { Id = heroId, Nivel = 1 }; progress.Heroes.Add(hero); }
+                hero.Experiencia += Math.Max(1, trophyReward * 5);
+                while (hero.Experiencia >= hero.Nivel * 100) { hero.Experiencia -= hero.Nivel * 100; hero.Nivel++; }
+            }
         }
         else
         {
             progress.Perdidos++;
-            progress.Trofeos = Math.Max(0, progress.Trofeos - npc.RecompensaTrofeos / 2);
+            progress.Trofeos = Math.Max(0, progress.Trofeos - (npc == null ? 5 : npc.RecompensaTrofeos / 2));
         }
 
         var result = new ResultadoCombate
@@ -163,6 +197,9 @@ public sealed class TiendaModule
             Turnos = fight.Turnos,
             BattleLog = fight.BattleLog,
             RecompensaOro = reward,
+            RecompensaExperiencia = fight.Victoria ? Math.Max(1, trophyReward * 5) : 0,
+            Progreso = progress,
+            ProgresoAnterior = priorProgress,
             SaldoResultante = CurrencyAmount(state.Balances, "ORO"),
             InventarioHeroes = state.Inventory.Heroes.ToList(),
             Repeticion = false,
@@ -185,6 +222,14 @@ public sealed class TiendaModule
                 ProtectedItem(LastFightKey, snapshot, state.WriteLocks)
             });
             _logger.LogInformation("Combate {Rival} resuelto para {PlayerId}; victoria={Victoria}", idRival, context.PlayerId, fight.Victoria);
+            try
+            {
+                await _api.Leaderboards.AddLeaderboardPlayerScoreAsync(context, context.ServiceToken, Guid.Parse(context.ProjectId), "trofeos", context.PlayerId!, new Unity.Services.Leaderboards.Model.AddLeaderboardScore(progress.Trofeos));
+            }
+            catch (Exception leaderboardError)
+            {
+                _logger.LogWarning(leaderboardError, "El combate se guardó, pero no se sincronizó el leaderboard. Reintenta SincronizarTrofeos.");
+            }
             return result;
         }
         catch (ApiException ex) when (StatusOf(ex) == HttpStatusCode.Conflict)
@@ -719,4 +764,14 @@ public sealed class RivalNpc
     public string Id { get; set; } = ""; public string Nombre { get; set; } = "";
     public List<HeroeEstadisticas>? Equipo { get; set; } public int RecompensaOro { get; set; } public int RecompensaTrofeos { get; set; }
 }
-public sealed class ProgresoJugador { public int Ganados { get; set; } public int Perdidos { get; set; } public int Trofeos { get; set; } }
+public sealed class ProgresoJugador { public int Ganados { get; set; } public int Perdidos { get; set; } public int Trofeos { get; set; } public int ExperienciaTotal { get; set; } public int NivelCuenta { get; set; } = 1; public int ExperienciaSiguienteNivel { get; set; } public List<ProgresoHeroe> Heroes { get; set; } = new(); }
+public sealed class ProgresoHeroe { public string Id { get; set; } = ""; public int Nivel { get; set; } = 1; public int Experiencia { get; set; } }
+public sealed class LiveOpsOverrides
+{
+    public bool Activo { get; set; }
+    public string EventoId { get; set; } = "";
+    public List<OfertaLiveOps> Ofertas { get; set; } = new();
+    public List<BotinLiveOps> Loot { get; set; } = new();
+}
+public sealed class OfertaLiveOps { public string Id { get; set; } = ""; public int? CuestaCantidad { get; set; } }
+public sealed class BotinLiveOps { public string Id { get; set; } = ""; public int? RecompensaOro { get; set; } public int? RecompensaTrofeos { get; set; } }

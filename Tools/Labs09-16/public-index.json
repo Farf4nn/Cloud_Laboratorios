@@ -1,0 +1,9 @@
+{
+  "name": "public_level_index",
+  "entityType": "player",
+  "accessClass": "public",
+  "fields": [
+    { "key": "nivel", "type": "number", "asc": true, "desc": true }
+  ],
+  "queryKeys": ["nivel", "defensa"]
+}
