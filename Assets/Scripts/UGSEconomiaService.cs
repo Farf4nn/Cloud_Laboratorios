@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using Unity.Services.CloudSave;
+using Newtonsoft.Json;
 using Unity.Services.CloudSave.Models;
 using Unity.Services.CloudSave.Models.Data.Player;
 using Unity.Services.RemoteConfig;
@@ -354,11 +355,17 @@ namespace Cloud2026.Services
     [Serializable]
     public class ResultadoCompraCliente
     {
+        [JsonProperty("aceptada")]
         public bool Aceptada;
+        [JsonProperty("repetida")]
         public bool Repetida;
+        [JsonProperty("idOperacion")]
         public string IdOperacion;
+        [JsonProperty("mensaje")]
         public string Mensaje;
+        [JsonProperty("idItem")]
         public string IdItem;
+        [JsonProperty("saldoResultante")]
         public int SaldoResultante;
     }
 

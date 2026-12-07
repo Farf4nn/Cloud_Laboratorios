@@ -52,7 +52,7 @@ MonoBehaviour:
     \"rareza\": \"raro\",\r\n            \"apilable\": false\r\n          },\r\n         
     {\r\n            \"id\": \"HEROE_COLOSO\",\r\n            \"nombre\": \"Coloso\",\r\n           
     \"rareza\": \"epico\",\r\n            \"apilable\": false\r\n          },\r\n         
-    {\r\n            \"id\": \"CAJA_BASICA\",\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n           
+    {\r\n            \"id\": \"CAJA_BASICA\",\r\n            \"nombre\": \"Caja b\u00e1sica\",\r\n
     \"rareza\": \"comun\",\r\n            \"apilable\": true\r\n          }\r\n       
     ],\r\n        \"compras\": [\r\n          {\r\n            \"id\": \"COMPRA_GUERRERO\",\r\n           
     \"cuestaMoneda\": \"ORO\",\r\n            \"cuestaCantidad\": 500,\r\n           
@@ -130,7 +130,7 @@ MonoBehaviour:
     \"rareza\": \"raro\",\r\n            \"apilable\": false\r\n          },\r\n         
     {\r\n            \"id\": \"HEROE_COLOSO\",\r\n            \"nombre\": \"Coloso\",\r\n           
     \"rareza\": \"epico\",\r\n            \"apilable\": false\r\n          },\r\n         
-    {\r\n            \"id\": \"CAJA_BASICA\",\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n           
+    {\r\n            \"id\": \"CAJA_BASICA\",\r\n            \"nombre\": \"Caja b\u00e1sica\",\r\n
     \"rareza\": \"comun\",\r\n            \"apilable\": true\r\n          }\r\n       
     ],\r\n        \"compras\": [\r\n          {\r\n            \"id\": \"COMPRA_GUERRERO\",\r\n           
     \"cuestaMoneda\": \"ORO\",\r\n            \"cuestaCantidad\": 500,\r\n           

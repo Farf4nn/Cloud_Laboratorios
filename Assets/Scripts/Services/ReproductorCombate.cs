@@ -8,44 +8,46 @@ using Unity.Services.CloudCode;
 using Unity.Services.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using Newtonsoft.Json;
 
 namespace Cloud2026.Services
 {
     [Serializable]
     public class BattleHeroCliente
     {
-        public string Id;
-        public int Vida;
-        public int VidaRestante;
-        public int Ataque;
-        public int Defensa;
-        public int Velocidad;
+        [JsonProperty("id")] public string Id;
+        [JsonProperty("vida")] public int Vida;
+        [JsonProperty("vidaRestante")] public int VidaRestante;
+        [JsonProperty("ataque")] public int Ataque;
+        [JsonProperty("defensa")] public int Defensa;
+        [JsonProperty("velocidad")] public int Velocidad;
     }
 
     [Serializable]
     public class AccionCombateCliente
     {
-        public int Turno;
-        public string Atacante;
-        public string Objetivo;
-        public int Dano;
-        public int VidaRestante;
+        [JsonProperty("turno")] public int Turno;
+        [JsonProperty("atacante")] public string Atacante;
+        [JsonProperty("objetivo")] public string Objetivo;
+        [JsonProperty("dano")] public int Dano;
+        [JsonProperty("vidaRestante")] public int VidaRestante;
     }
 
     [Serializable]
     public class ResultadoCombateCliente
     {
-        public int Semilla;
-        public string IdRival;
-        public List<BattleHeroCliente> EquipoPropio = new List<BattleHeroCliente>();
-        public List<BattleHeroCliente> EquipoRival = new List<BattleHeroCliente>();
-        public bool Victoria;
-        public int Turnos;
-        public List<AccionCombateCliente> BattleLog = new List<AccionCombateCliente>();
-        public int RecompensaOro;
-        public int SaldoResultante;
-        public bool Repeticion;
-        public string FechaUtc;
+        [JsonProperty("semilla")] public int Semilla;
+        [JsonProperty("idRival")] public string IdRival;
+        [JsonProperty("equipoPropio")] public List<BattleHeroCliente> EquipoPropio = new List<BattleHeroCliente>();
+        [JsonProperty("equipoRival")] public List<BattleHeroCliente> EquipoRival = new List<BattleHeroCliente>();
+        [JsonProperty("victoria")] public bool Victoria;
+        [JsonProperty("turnos")] public int Turnos;
+        [JsonProperty("battleLog")] public List<AccionCombateCliente> BattleLog = new List<AccionCombateCliente>();
+        [JsonProperty("recompensaOro")] public int RecompensaOro;
+        [JsonProperty("saldoResultante")] public int SaldoResultante;
+        [JsonProperty("inventarioHeroes")] public List<string> InventarioHeroes = new List<string>();
+        [JsonProperty("repeticion")] public bool Repeticion;
+        [JsonProperty("fechaUtc")] public string FechaUtc;
     }
 
     /// <summary>
@@ -56,6 +58,7 @@ namespace Cloud2026.Services
     {
         [Header("Vista opcional")]
         [SerializeField] private TextMeshProUGUI registroText;
+        [SerializeField] private ScrollRect registroScroll;
         [SerializeField] private TextMeshProUGUI resultadoText;
         [SerializeField] private Slider[] barrasEquipoPropio = Array.Empty<Slider>();
         [SerializeField] private Slider[] barrasEquipoRival = Array.Empty<Slider>();
@@ -208,7 +211,15 @@ namespace Cloud2026.Services
                 AplicarVida(barrasEquipoPropio, result.EquipoPropio, accion.Objetivo, accion.VidaRestante);
                 AplicarVida(barrasEquipoRival, result.EquipoRival, accion.Objetivo, accion.VidaRestante);
                 log.AppendLine($"Turno {accion.Turno}: {accion.Atacante} causa {accion.Dano} a {accion.Objetivo} (vida {accion.VidaRestante}).");
-                if (registroText != null) registroText.text = log.ToString();
+                if (registroText != null)
+                {
+                    registroText.text = log.ToString();
+                    if (registroScroll != null)
+                    {
+                        Canvas.ForceUpdateCanvases();
+                        registroScroll.verticalNormalizedPosition = 0f;
+                    }
+                }
                 AccionReproducida?.Invoke(accion);
                 await Task.Delay(TimeSpan.FromSeconds(Math.Max(0f, segundosPorAccion)));
             }
