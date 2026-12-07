@@ -1,0 +1,8 @@
+flowchart LR
+ Client[Unity client: consent + UI] -->|anonymous auth / public defense| UGS[Unity Gaming Services]
+ Client -->|validated command| CC[Cloud Code Tienda]
+ CC -->|read/write| CS[(Cloud Save Protected)]
+ CC -->|Remote Config base + event overrides| RC[Remote Config]
+ CC -->|server-owned trophies| LB[Leaderboards]
+ Client -->|consented typed events| AN[Analytics]
+ Client -->|public index query| CS

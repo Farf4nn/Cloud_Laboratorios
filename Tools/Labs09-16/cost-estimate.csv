@@ -1,0 +1,6 @@
+metric,assumption,monthly_units,estimated_cost_usd
+Cloud Code calls,replace with dashboard count,100000,0.00
+Cloud Save reads,replace with dashboard count,100000,0.00
+Cloud Save writes,replace with dashboard count,50000,0.00
+Leaderboard reads,replace with dashboard count,25000,0.00
+Analytics events,replace with dashboard count,50000,0.00
