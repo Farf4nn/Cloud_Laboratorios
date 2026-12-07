@@ -37,8 +37,18 @@ namespace Cloud2026.EditorTools
             for(var start=0;start<actions.Length;start+=4){
                 var row=new GameObject("Botones Labs "+(start/4+1),typeof(RectTransform),typeof(HorizontalLayoutGroup)); row.transform.SetParent(root.transform,false);
                 var rowLayout=row.GetComponent<HorizontalLayoutGroup>(); rowLayout.spacing=12; rowLayout.childControlWidth=true; rowLayout.childForceExpandWidth=true; rowLayout.childControlHeight=true; rowLayout.childForceExpandHeight=false; UiFactory.SetPreferredHeight(row,52);
-                for(var i=start;i<Mathf.Min(start+4,actions.Length);i++){var item=actions[i];var button=UiFactory.CreateButton(row.transform,res,item.Item1,item.Item2,48,17);button.onClick.AddListener(()=>controller.GetComponent<Labs09To16Panel>().SendMessage(item.Item3));}
+                for(var i=start;i<Mathf.Min(start+4,actions.Length);i++)
+                {
+                    var item=actions[i];
+                    var button=UiFactory.CreateButton(row.transform,res,item.Item1,item.Item2,48,17);
+                    // Runtime listeners are bound by Labs09To16Panel.Awake. AddListener here
+                    // is transient in Edit Mode and does not serialize into scene YAML.
+                    button.GetComponentInChildren<TMP_Text>(true).raycastTarget=false;
+                    button.targetGraphic.raycastTarget=true;
+                }
             }
+            root.GetComponent<Image>().raycastTarget=false;
+            foreach(var text in root.GetComponentsInChildren<TMP_Text>(true)) text.raycastTarget=false;
             foreach(var lab in new[]{"09","10","11","12","13","16"}) EditorSceneManager.SaveScene(scene,$"Assets/Scenes/Lab{lab}.unity");
             var enabled=EditorBuildSettings.scenes; var list=new System.Collections.Generic.List<EditorBuildSettingsScene>(enabled);
             foreach(var lab in new[]{"09","10","11","12","13","16"}){var path=$"Assets/Scenes/Lab{lab}.unity";if(!list.Exists(x=>x.path==path))list.Add(new EditorBuildSettingsScene(path,true));}
