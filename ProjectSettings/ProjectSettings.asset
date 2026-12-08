@@ -779,11 +779,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 97858ea1-c482-4f98-9edc-dab5dda70c90
+  cloudProjectId: 001ae817-92a8-455a-93bb-baccd03e119a
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Cloud3J-Tareas
-  organizationId: unity_747676f0f7f060194dba
+  projectName: Cloud_Labs
+  organizationId: unity_44a80aed739fbaacb3dd
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}

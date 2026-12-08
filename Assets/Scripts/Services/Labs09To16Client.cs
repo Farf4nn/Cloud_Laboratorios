@@ -27,6 +27,7 @@ namespace Cloud2026.Services
     {
         public const string LeaderboardId = "trofeos";
         public const string ReceiptSetKey = "labs13.analytics.receipts";
+        public const string RivalFallbackId = "demo_publico";
 
         public async Task PublicarDefensaAsync(string displayName, int nivel, int trofeos, List<string> equipo)
         {
@@ -53,25 +54,64 @@ namespace Cloud2026.Services
 
         public async Task<ResultadoBusquedaRivalesCliente> BuscarRivalesAsync()
         {
-            Debug.Log("[Lab09] Llamando Tienda.BuscarRival con parámetros vacíos; el endpoint no requiere argumentos.");
+            Debug.Log("[Lab09] Llamando Tienda.BuscarRival con filtro vacío.");
             try
             {
                 var resultado = await CloudCodeService.Instance.CallModuleEndpointAsync<ResultadoBusquedaRivalesCliente>(
                     "Tienda",
                     "BuscarRival",
-                    new Dictionary<string, object>()
+                    new Dictionary<string, object> { ["filtro"] = string.Empty }
                 );
                 resultado ??= ResultadoBusquedaRivalesCliente.Vacio("respuesta_vacia", "Cloud Code devolvió una respuesta vacía.");
                 resultado.Rivales ??= new List<RivalPublicoCliente>();
+                GarantizarRivalFallback(resultado, "sin_rivales");
                 Debug.Log($"[Lab09] BuscarRival devolvió estado={resultado.Estado}, rivales={resultado.Rivales.Count}, queries={resultado.Queries}, lecturas={resultado.LecturasConsumidas}. Mensaje: {resultado.Mensaje}");
                 return resultado;
             }
             catch (CloudCodeException ex) when (IsEmptyOrBadRequest422(ex))
             {
-                Debug.LogWarning($"[Lab09] Cloud Code rechazó BuscarRival con 422. Se muestra una lista vacía; verifica versión desplegada y contrato del endpoint. {ex.Message}");
-                return ResultadoBusquedaRivalesCliente.Vacio("endpoint_422",
-                    "BuscarRival respondió 422. Vuelve a desplegar Tienda y confirma que el endpoint acepta parámetros vacíos.");
+                Debug.LogWarning($"[Lab09] Cloud Code rechazó BuscarRival con 422; se usará el rival local de respaldo. Revisa la versión desplegada y el contrato del endpoint. {ex.Message}");
+                var resultado = ResultadoBusquedaRivalesCliente.Vacio("endpoint_422",
+                    "BuscarRival respondió 422. Se usó el rival local de respaldo; revisa el contrato desplegado del endpoint.");
+                GarantizarRivalFallback(resultado, "endpoint_422");
+                return resultado;
             }
+            catch (CloudCodeException ex) when (IsNotFound(ex))
+            {
+                var resultado = ResultadoBusquedaRivalesCliente.Vacio("recurso_no_encontrado",
+                    "Tienda.BuscarRival respondió 404. Se usó el rival local de respaldo; revisa el despliegue de Tienda en development. " + ex.Message);
+                GarantizarRivalFallback(resultado, "recurso_no_encontrado");
+                return resultado;
+            }
+        }
+
+        public static void GarantizarRivalFallback(ResultadoBusquedaRivalesCliente resultado, string causa)
+        {
+            if (resultado == null) return;
+            resultado.Rivales ??= new List<RivalPublicoCliente>();
+            if (resultado.Rivales.Count > 0) return;
+
+            var displayCause = causa == "recurso_no_encontrado"
+                ? "404 Not Found de Tienda.BuscarRival"
+                : "búsqueda sin rivales en Cloud Save (" + causa + ")";
+            resultado.Rivales.Add(new RivalPublicoCliente
+            {
+                PlayerId = RivalFallbackId,
+                Nivel = 1,
+                Tipo = "npc_demo",
+                Defensa = new DefensaPublicaCliente
+                {
+                    Nombre = "Rival local de respaldo",
+                    NivelCuenta = 1,
+                    Trofeos = 0,
+                    Equipo = new List<string> { "HEROE_GUERRERO" },
+                    ActualizadaUtc = DateTime.UtcNow.ToString("o")
+                }
+            });
+            resultado.Estado = "fallback_local";
+            resultado.Mensaje = "Se seleccionó rival_fallback_01 (ID compatible " + RivalFallbackId + ") porque hubo " +
+                                displayCause + ". El combate usa el NPC de demostración del servidor.";
+            Debug.LogWarning("[Lab09] " + resultado.Mensaje);
         }
 
         private static bool IsEmptyOrBadRequest422(CloudCodeException exception)
@@ -80,6 +120,13 @@ namespace Cloud2026.Services
             return details.Contains("422", StringComparison.OrdinalIgnoreCase) ||
                    details.Contains("Unprocessable Entity", StringComparison.OrdinalIgnoreCase) ||
                    details.Contains("Bad Request", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsNotFound(CloudCodeException exception)
+        {
+            var details = exception.Reason + " " + exception.Message;
+            return details.Contains("404", StringComparison.OrdinalIgnoreCase) ||
+                   details.Contains("Not Found", StringComparison.OrdinalIgnoreCase);
         }
 
         public Task SincronizarTrofeosAsync() =>

@@ -54,11 +54,12 @@ namespace Cloud2026.UI
             RequireSession();
             var rivals = await labs.BuscarRivalesAsync();
             rivals.Rivales ??= new List<RivalPublicoCliente>();
+            Labs09To16Client.GarantizarRivalFallback(rivals, string.IsNullOrWhiteSpace(rivals.Estado) ? "sin_rivales" : rivals.Estado);
             rivalesDisponibles.Clear();
             rivalesDisponibles.AddRange(rivals.Rivales);
-            rivalPlayerId = rivalesDisponibles.Count > 0 ? rivalesDisponibles[0].PlayerId : null;
+            rivalPlayerId = rivalesDisponibles[0].PlayerId;
             var selected = rivalesDisponibles.Count == 0 ? null : rivalesDisponibles[0];
-            Show($"BuscarRival: {rivals.Mensaje}\nEstado={rivals.Estado} · queries={rivals.Queries} · lecturas={rivals.LecturasConsumidas}\nSeleccionado: {rivalPlayerId ?? "sin rival"} ({selected?.Tipo ?? "ninguno"})\n" + JsonUtility.ToJson(rivals, true));
+            Show($"BuscarRival: {rivals.Mensaje}\nEstado={rivals.Estado} · queries={rivals.Queries} · lecturas={rivals.LecturasConsumidas}\nSeleccionado: {selected?.Defensa?.Nombre ?? "Rival"} · {rivalPlayerId} ({selected?.Tipo ?? "npc_demo"})\n" + JsonUtility.ToJson(rivals, true));
         });
 
         public void FightPvp() => Run("Combatir rival PvP", async () =>

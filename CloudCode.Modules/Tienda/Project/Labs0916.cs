@@ -25,9 +25,19 @@ public sealed partial class TiendaModule
             return ResultadoBusquedaRivales.Vacio("sesion_requerida", "Inicia sesión para buscar rivales.");
         }
 
-        var own = await _api.CloudSaveData.GetPublicItemsAsync(context, context.ServiceToken, context.ProjectId,
-            context.PlayerId, new List<string> { "nivel", "defensa" });
-        var ownItems = own?.Data?.Results ?? new List<Item>();
+        List<Item> ownItems;
+        try
+        {
+            var own = await _api.CloudSaveData.GetPublicItemsAsync(context, context.ServiceToken, context.ProjectId,
+                context.PlayerId, new List<string> { "nivel", "defensa" });
+            ownItems = own?.Data?.Results ?? new List<Item>();
+        }
+        catch (ApiException ex) when (ex.Response?.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Player Data may not exist yet for a newly migrated account. Search at level 1.
+            _logger.LogInformation("BuscarRival: no hay datos públicos propios para {PlayerId}; se usará nivel 1.", context.PlayerId);
+            ownItems = new List<Item>();
+        }
         var ownLevel = ownItems.FirstOrDefault(i => i.Key == "nivel");
         // Un filtro de nivel público propio es opcional. Para jugadores nuevos o perfiles
         // todavía no publicados se busca usando nivel 1 y la respuesta puede ser vacía.
@@ -52,11 +62,11 @@ public sealed partial class TiendaModule
             catch (ApiException ex) when (ex.Response?.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity or HttpStatusCode.NotFound)
             {
                 _logger.LogWarning(ex,
-                    "BuscarRival: consulta del índice public_level_index/nivel rechazada ({StatusCode}). Configure el índice Public Player Data en development.",
+                    "BuscarRival: la consulta Public Player Data para Indexed Key 'nivel' falló ({StatusCode}); se usará el rival de demostración. Configure un índice Players/Public sobre 'nivel' en development.",
                     ex.Response?.StatusCode);
-                return ResultadoBusquedaRivales.Vacio("indice_no_configurado",
-                    "No se pudo consultar el índice público 'nivel'. Créalo en Cloud Save > Indexes para el entorno development.",
-                    queries, reads);
+                return ResultadoDemo("No se pudo consultar Cloud Save Public Player Data (" +
+                    ex.Response?.StatusCode + "). Se seleccionó un rival NPC de demostración. Configure un índice Players/Public sobre la Indexed Key 'nivel'.",
+                    "demo_npc_indice_no_disponible", queries, reads);
             }
 
             var pageRows = result?.Data?.Results ?? new List<QueryIndexResponseResultsInner>();
@@ -86,23 +96,8 @@ public sealed partial class TiendaModule
         var message = $"Se encontraron {rivals.Count} rivales públicos.";
         if (rivals.Count == 0)
         {
-            var demo = CreateDemoRival();
-            rivals.Add(new RivalPublico
-            {
-                PlayerId = demo.Id,
-                Nivel = 1,
-                Tipo = "npc_demo",
-                Defensa = new DefensaPublica
-                {
-                    Nombre = demo.Nombre,
-                    NivelCuenta = 1,
-                    Trofeos = 0,
-                    Equipo = demo.Equipo?.Select(hero => hero.Id).ToList() ?? new List<string>(),
-                    ActualizadaUtc = DateTime.UtcNow.ToString("o")
-                }
-            });
-            estado = "demo_npc";
-            message = "No hay otros jugadores públicos para este nivel; se seleccionó un rival NPC de demostración.";
+            return ResultadoDemo("No se encontraron otros jugadores con defensa pública. Se seleccionó un rival NPC de demostración.",
+                "demo_npc", queries, reads);
         }
         _logger.LogInformation("BuscarRival: PlayerId={PlayerId}, nivel={Level}, queries={Queries}, lecturas={Reads}, rivales={Rivals}.",
             context.PlayerId, level, queries, reads, rivals.Count);
@@ -110,6 +105,35 @@ public sealed partial class TiendaModule
         {
             Rivales = rivals, Queries = queries, LecturasConsumidas = reads,
             Estado = estado, Mensaje = message
+        };
+    }
+
+    private static ResultadoBusquedaRivales ResultadoDemo(string mensaje, string estado, int queries, int lecturas)
+    {
+        var demo = CreateDemoRival();
+        return new ResultadoBusquedaRivales
+        {
+            Rivales = new List<RivalPublico>
+            {
+                new()
+                {
+                    PlayerId = demo.Id,
+                    Nivel = 1,
+                    Tipo = "npc_demo",
+                    Defensa = new DefensaPublica
+                    {
+                        Nombre = demo.Nombre,
+                        NivelCuenta = 1,
+                        Trofeos = 0,
+                        Equipo = demo.Equipo?.Select(hero => hero.Id).ToList() ?? new List<string>(),
+                        ActualizadaUtc = DateTime.UtcNow.ToString("o")
+                    }
+                }
+            },
+            Estado = estado,
+            Mensaje = mensaje,
+            Queries = queries,
+            LecturasConsumidas = lecturas
         };
     }
 

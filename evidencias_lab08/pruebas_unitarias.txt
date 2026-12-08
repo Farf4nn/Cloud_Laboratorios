@@ -1,0 +1,9 @@
+  Determinando los proyectos que se van a restaurar...
+  Se ha restaurado C:\Users\Usuario\Cloud_Laboratorios\CloudCode.Modules\Tienda\Project\Tienda.csproj (en 243 ms).
+  1 de 2 proyectos están actualizados para la restauración.
+  Tienda -> C:\Users\Usuario\Cloud_Laboratorios\CloudCode.Modules\Tienda\Project\bin\Debug\net6.0\Tienda.dll
+  TestProject -> C:\Users\Usuario\Cloud_Laboratorios\CloudCode.Modules\Tienda\TestProject\bin\Debug\net6.0\TestProject.dll
+Serie de pruebas para C:\Users\Usuario\Cloud_Laboratorios\CloudCode.Modules\Tienda\TestProject\bin\Debug\net6.0\TestProject.dll (.NETCoreApp,Version=v6.0)
+1 archivos de prueba en total coincidieron con el patrón especificado.
+
+Correctas! - Con error:     0, Superado:     7, Omitido:     0, Total:     7, Duración: 22 ms - TestProject.dll (net6.0)

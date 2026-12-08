@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b58a3bc647e70774b8c7225eb3b51e7e, type: 3}
   m_Name: UnityPlayerAccountSettings
   m_EditorClassIdentifier: Unity.Services.Authentication.PlayerAccounts::Unity.Services.Authentication.PlayerAccounts.UnityPlayerAccountSettings
-  clientId: fe823543-e8f2-43b0-9ef3-50b913e6494d
+  clientId: 541f2175-dd20-4bb7-8aa2-c6ccd52ac6d0
   scopeMask: 7
   useCustomDeepLinkUri: 0
   customScheme: 

@@ -26,7 +26,7 @@ namespace Cloud2026.EditorTools
             UiFactory.CreateText(root.transform,res,"Subtitle","PvP público · progresión · ranking · LiveOps · Analytics · auditoría",18,40,UiFactory.SubtleText);
             var controller=new GameObject("ControladorLabs0916",typeof(Labs09To16Panel));
             var output=UiFactory.CreateText(root.transform,res,"Output","Inicia sesión y ejecuta los botones. La respuesta JSON aparece aquí y en Console.",16,250,Color.white,TextAlignmentOptions.TopLeft);
-            var authSo=new SerializedObject(services.GetComponent<UGSAuthService>()); authSo.FindProperty("initializeOnAwake").boolValue=false; authSo.ApplyModifiedPropertiesWithoutUndo();
+            var authSo=new SerializedObject(services.GetComponent<UGSAuthService>()); authSo.FindProperty("initializeOnAwake").boolValue=false; authSo.FindProperty("environmentName").stringValue="development"; authSo.ApplyModifiedPropertiesWithoutUndo();
             var so=new SerializedObject(controller.GetComponent<Labs09To16Panel>());
             so.FindProperty("auth").objectReferenceValue=services.GetComponent<UGSAuthService>();
             so.FindProperty("labs").objectReferenceValue=services.GetComponent<Labs09To16Client>();

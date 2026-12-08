@@ -126,6 +126,15 @@ public sealed partial class TiendaModule
             throw new Exception("El equipo contiene identificadores vacíos o repetidos.");
 
         var state = await LoadPlayerState(context);
+        var grantedStarterHero = false;
+        if (state.Inventory.Heroes.Count == 0)
+        {
+            // A new player starts with the warrior used by the Labs 09–16 combat UI.
+            // This grant is server-authoritative and only applies to an empty inventory.
+            state.Inventory.Heroes.Add("HEROE_GUERRERO");
+            grantedStarterHero = true;
+            _logger.LogInformation("Se otorgó HEROE_GUERRERO inicial al jugador {PlayerId}.", context.PlayerId);
+        }
         foreach (var heroId in equipo)
             if (!state.Inventory.Heroes.Contains(heroId, StringComparer.Ordinal))
                 throw new Exception($"El jugador no posee el héroe {heroId}.");
@@ -218,12 +227,15 @@ public sealed partial class TiendaModule
         };
         try
         {
-            await SaveProtectedBatch(context, new[]
+            var protectedUpdates = new List<SetItemBody>
             {
                 ProtectedItem(BalancesKey, state.Balances, state.WriteLocks),
                 ProtectedItem(ProgressKey, progress, state.WriteLocks),
                 ProtectedItem(LastFightKey, snapshot, state.WriteLocks)
-            });
+            };
+            if (grantedStarterHero)
+                protectedUpdates.Add(ProtectedItem(InventoryKey, state.Inventory, state.WriteLocks));
+            await SaveProtectedBatch(context, protectedUpdates);
             _logger.LogInformation("Combate {Rival} resuelto para {PlayerId}; victoria={Victoria}", idRival, context.PlayerId, fight.Victoria);
             try
             {

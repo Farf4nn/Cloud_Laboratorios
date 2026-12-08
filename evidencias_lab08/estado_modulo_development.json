@@ -1,0 +1,44 @@
+{
+  "modulo": "Tienda",
+  "lenguaje": "CS",
+  "fechaModificacion": "2026-12-07T21:49:33",
+  "fechaCreacion": "2026-12-07T21:49:33",
+  "endpoints": {
+    "BuscarRival": {
+      "parametros": {
+        "filtro": "System.String"
+      },
+      "retorno": "Tienda.ResultadoBusquedaRivales"
+    },
+    "ComprarHeroe": {
+      "parametros": {
+        "idCompra": "System.String",
+        "idOperacion": "System.String"
+      },
+      "retorno": "Tienda.ResultadoCompra"
+    },
+    "ConsultarTrofeos": {
+      "parametros": {},
+      "retorno": "System.Object"
+    },
+    "HoraDelServidor": {
+      "parametros": {},
+      "retorno": "System.Object"
+    },
+    "RepetirCombate": {
+      "parametros": {},
+      "retorno": "Tienda.ResultadoCombate"
+    },
+    "ResolverCombate": {
+      "parametros": {
+        "equipo": "System.Collections.Generic.List`1[System.String]",
+        "idRival": "System.String"
+      },
+      "retorno": "Tienda.ResultadoCombate"
+    },
+    "SincronizarTrofeos": {
+      "parametros": {},
+      "retorno": "System.Object"
+    }
+  }
+}

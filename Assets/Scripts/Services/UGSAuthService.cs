@@ -29,7 +29,7 @@ namespace Cloud2026.Services
         [SerializeField] private string profileName = "";
 
         [Tooltip("Entorno de UGS contra el que se inicializa. Debe existir en el Dashboard del proyecto.")]
-        [SerializeField] private string environmentName = "production";
+        [SerializeField] private string environmentName = "development";
 
         public bool IsInitialized => UnityServices.State == ServicesInitializationState.Initialized;
         public bool IsSignedIn => IsInitialized && AuthenticationService.Instance.IsSignedIn;
