@@ -80,9 +80,18 @@ public sealed partial class TiendaModule
                 if (token == null) continue;
                 try
                 {
+                    var defense = ParseDefense(token);
+                    if (defense.Equipo == null || defense.Equipo.Count is < 1 or > 3 ||
+                        defense.Equipo.Any(string.IsNullOrWhiteSpace) ||
+                        defense.Equipo.Distinct(StringComparer.Ordinal).Count() != defense.Equipo.Count)
+                    {
+                        _logger.LogWarning("BuscarRival: se omitió la defensa pública incompleta o inválida de {PlayerId}.", playerId);
+                        continue;
+                    }
+
                     found[playerId] = new RivalPublico { PlayerId = playerId,
                         Nivel = ToInt(items.FirstOrDefault(i => i.Key == "nivel")?.Value, 1),
-                        Defensa = ParseDefense(token) };
+                        Defensa = defense };
                 }
                 catch (JsonException ex)
                 {

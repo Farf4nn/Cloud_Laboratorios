@@ -120,6 +120,8 @@ public sealed partial class TiendaModule
         IExecutionContext context, List<string> equipo, string idRival)
     {
         RequirePlayer(context);
+        if (idRival == context.PlayerId)
+            throw new Exception("No puedes combatir contra tu propia defensa.");
         if (equipo == null || equipo.Count is < 1 or > 3)
             throw new Exception("El equipo debe contener entre uno y tres héroes.");
         if (equipo.Any(string.IsNullOrWhiteSpace) || equipo.Distinct(StringComparer.Ordinal).Count() != equipo.Count)
@@ -157,7 +159,6 @@ public sealed partial class TiendaModule
         }
         else
         {
-            if (idRival == context.PlayerId) throw new Exception("No puedes combatir contra tu propia defensa.");
             var publicItems = await _api.CloudSaveData.GetPublicItemsAsync(context, context.ServiceToken,
                 context.ProjectId, idRival, new List<string> { "defensa" });
             var token = publicItems.Data.Results?.FirstOrDefault(x => x.Key == "defensa")?.Value;

@@ -52,6 +52,56 @@ namespace Cloud2026.Services
             );
         }
 
+        /// <summary>
+        /// Lee únicamente la defensa pública del jugador indicado. Devuelve null si no existe,
+        /// no es accesible o su JSON no cumple el formato esperado.
+        /// </summary>
+        public async Task<DefensaPublicaCliente> LeerDefensaDeAsync(string targetPlayerId)
+        {
+            if (string.IsNullOrWhiteSpace(targetPlayerId))
+            {
+                Debug.LogWarning("[Lab09] No se puede leer la defensa pública: targetPlayerId está vacío.");
+                return null;
+            }
+
+            try
+            {
+                var items = await CloudSaveService.Instance.Data.Player.LoadAsync(
+                    new HashSet<string> { "defensa" },
+                    new LoadOptions(new PublicReadAccessClassOptions(targetPlayerId))
+                );
+
+                if (items == null || !items.TryGetValue("defensa", out var item) || item?.Value == null)
+                    return null;
+
+                var json = item.Value.GetAs<string>();
+                if (string.IsNullOrWhiteSpace(json)) return null;
+
+                var defense = JsonConvert.DeserializeObject<DefensaPublicaCliente>(
+                    json,
+                    new JsonSerializerSettings
+                    {
+                        TypeNameHandling = TypeNameHandling.None,
+                        MissingMemberHandling = MissingMemberHandling.Ignore,
+                        CheckAdditionalContent = true
+                    }
+                );
+                if (defense == null) return null;
+
+                defense.Nombre = string.IsNullOrWhiteSpace(defense.Nombre) ? "Defensa" : defense.Nombre;
+                defense.NivelCuenta = Mathf.Max(1, defense.NivelCuenta);
+                defense.Equipo ??= new List<string>();
+                defense.Equipo.RemoveAll(string.IsNullOrWhiteSpace);
+                defense.ActualizadaUtc ??= string.Empty;
+                return defense;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Lab09] No se pudo leer o deserializar la defensa pública de {targetPlayerId}: {ex.Message}");
+                return null;
+            }
+        }
+
         public async Task<ResultadoBusquedaRivalesCliente> BuscarRivalesAsync()
         {
             Debug.Log("[Lab09] Llamando Tienda.BuscarRival con filtro vacío.");

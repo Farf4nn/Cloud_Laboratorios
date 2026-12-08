@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using TMPro;
 using Unity.Services.CloudCode;
+using Unity.Services.Authentication;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -30,6 +32,7 @@ namespace Cloud2026.UI
         private void Awake()
         {
             EnsureUiInfrastructure();
+            EnsureProfileButtons();
             SetRaycastTargets();
             BindButtons();
         }
@@ -40,6 +43,27 @@ namespace Cloud2026.UI
             var success = await auth.SignInAnonymouslyAsync();
             if (!success || !auth.IsSignedIn) throw new InvalidOperationException("No se pudo iniciar sesión. Revisa Console y Services > Authentication.");
             Show("Sesión lista. PlayerId: " + auth.PlayerId);
+        });
+
+        public void LoginPerfilA() => SignInWithTestProfile("default", "Perfil A");
+
+        public void LoginPerfilB() => SignInWithTestProfile("jugador_b", "Perfil B");
+
+        private void SignInWithTestProfile(string profileName, string displayName) => Run(displayName, async () =>
+        {
+            Require(auth != null, "Falta UGSAuthService en esta escena.");
+            if (!auth.IsInitialized)
+                await auth.InitializeAsync();
+            Require(auth.IsInitialized, "Unity Services no pudo inicializarse para cambiar el perfil.");
+
+            AuthenticationService.Instance.SignOut(false);
+            AuthenticationService.Instance.SwitchProfile(profileName);
+            await AuthenticationService.Instance.SignInAnonymouslyAsync();
+
+            var playerId = AuthenticationService.Instance.PlayerId;
+            var message = $"{displayName} autenticado. Perfil={profileName} · PlayerId={playerId}";
+            Debug.Log("[Lab09][Perfiles] " + message, this);
+            Show(message);
         });
 
         public void PublishDefense() => Run("Publicar defensa", async () =>
@@ -170,6 +194,7 @@ namespace Cloud2026.UI
             var callbacks = new Dictionary<string, Action>(StringComparer.Ordinal)
             {
                 ["Login"] = Login, ["Publish"] = PublishDefense, ["Search"] = SearchRivals,
+                ["ProfileDefault"] = LoginPerfilA, ["ProfileJugadorB"] = LoginPerfilB,
                 ["Pvp"] = FightPvp, ["Fight"] = Fight, ["Repeat"] = Repeat,
                 ["Ranking"] = Ranking, ["LiveOps"] = LiveOps, ["Consent"] = GrantConsent,
                 ["Events"] = EmitSampleEvents, ["Receipt"] = ReceiptDedup,
@@ -190,6 +215,63 @@ namespace Cloud2026.UI
                 bound++;
             }
             Debug.Log($"[Labs09-16] {bound} botones enlazados en {gameObject.scene.name}.", this);
+        }
+
+        private void EnsureProfileButtons()
+        {
+            if (gameObject.scene.name != "Lab09") return;
+
+            var root = output != null ? output.transform.parent : null;
+            if (root == null || FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .Any(button => button.gameObject.scene == gameObject.scene && button.name == "ProfileDefault"))
+                return;
+
+            var template = FindObjectsByType<Button>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .FirstOrDefault(button => button.gameObject.scene == gameObject.scene);
+            if (template == null)
+            {
+                Debug.LogWarning("[Lab09] No se encontraron botones para crear los accesos rápidos de perfiles.", this);
+                return;
+            }
+
+            var row = new GameObject("Botones perfiles de prueba", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            row.transform.SetParent(root, false);
+            row.transform.SetSiblingIndex(Mathf.Min(2, root.childCount - 1));
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8f;
+            layout.childControlWidth = true;
+            layout.childForceExpandWidth = false;
+            layout.childControlHeight = true;
+            layout.childForceExpandHeight = false;
+            var rowSize = row.GetComponent<LayoutElement>();
+            rowSize.preferredHeight = 34f;
+            rowSize.minHeight = 34f;
+
+            CreateProfileButton(template, row.transform, "ProfileDefault", "Perfil A (default)");
+            CreateProfileButton(template, row.transform, "ProfileJugadorB", "Perfil B (jugador_b)");
+        }
+
+        private static void CreateProfileButton(Button template, Transform parent, string objectName, string label)
+        {
+            var button = Instantiate(template.gameObject, parent).GetComponent<Button>();
+            button.name = objectName;
+            button.onClick.RemoveAllListeners();
+            if (button.GetComponent<LayoutElement>() is LayoutElement buttonSize)
+            {
+                buttonSize.preferredHeight = 34f;
+                buttonSize.minHeight = 34f;
+                buttonSize.preferredWidth = 220f;
+                buttonSize.minWidth = 220f;
+                buttonSize.flexibleWidth = 0f;
+            }
+            var text = button.GetComponentInChildren<TMP_Text>(true);
+            if (text != null)
+            {
+                text.text = label;
+                text.fontSize = 14f;
+                text.raycastTarget = false;
+            }
+            button.targetGraphic.raycastTarget = true;
         }
 
         private void EnsureUiInfrastructure()
